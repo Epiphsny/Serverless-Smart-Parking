@@ -1,0 +1,7 @@
+openssl req -x509 -newkey rsa:4096 -nodes -keyout root-ca.key -out root-ca.crt -days 365 -subj "/C=CA/ST=New Brunswick/L=Fredericton/O=Team10/CN=Team10-Test-CA"
+
+openssl genrsa -out sensor-client.key 2048
+
+openssl req -new -key sensor-client.key -out sensor-client.csr -subj "/C=CA/ST=New Brunswick/L=Fredericton/O=Team10/CN=parkmonkey-sensor"
+
+openssl x509 -req -in sensor-client.csr -CA root-ca.crt -CAkey root-ca.key -CAcreateserial -out sensor-client.crt -days 180

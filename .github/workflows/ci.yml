@@ -1,0 +1,84 @@
+# =============================================================================
+# CI Pipeline - SWE4403
+# =============================================================================
+# Required by M3. Customize for your tech stack.
+#
+# - Node.js: https://docs.github.com/en/actions/guides/building-and-testing-nodejs
+# =============================================================================
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    
+    steps:
+      # ---------------------------
+      # Checkout code
+      # ---------------------------
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      # ---------------------------
+      # Set up Node.js
+      # ---------------------------
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'npm'
+          cache-dependency-path: app/package-lock.json
+
+      # ---------------------------
+      # Cache node_modules
+      # ---------------------------
+      - name: Cache node_modules
+        uses: actions/cache@v4
+        with:
+          path: app/node_modules
+          key: ${{ runner.os }}-node-${{ hashFiles('app/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-node-
+      
+      # ---------------------------
+      # Install dependencies
+      # ---------------------------
+      - name: Install dependencies
+        working-directory: app
+        run: npm ci --prefer-offline --no-audit --progress=false
+      
+      # ---------------------------
+      # Lint
+      # ---------------------------
+      - name: Lint code
+        working-directory: app
+        run: npm run lint --if-present
+        continue-on-error: true
+      
+      # ---------------------------
+      # Run tests with coverage
+      # ---------------------------
+      - name: Run tests
+        working-directory: app
+        env:
+          CI: true
+        run: npm test
+      
+      # ---------------------------
+      # Upload coverage report
+      # ---------------------------
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: coverage-report
+          path: app/coverage
+          retention-days: 7
+          if-no-files-found: ignore

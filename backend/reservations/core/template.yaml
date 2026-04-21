@@ -1,0 +1,95 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Description: Core reservations API and Lambda functions
+
+Parameters:
+  ReservationsTableName:
+    Type: String
+    Default: Reservations
+  SpotsTableName:
+    Type: String
+    Default: ParkingSpots
+  EventBusName:
+    Type: String
+    Default: ParkProEventBus
+  UserPoolId:
+    Type: String
+  UserPoolClientId:
+    Type: String
+  ExpireReservationFunctionArn:
+    Type: String
+    Default: ''
+  SchedulerExecutionRoleArn:
+    Type: String
+    Default: ''
+
+Globals:
+  Function:
+    Runtime: nodejs24.x
+    Timeout: 10
+    MemorySize: 128
+    Architectures:
+      - x86_64
+
+Resources:
+  CreateReservationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../functions/createReservation/
+      Handler: index.handler
+      Environment:
+        Variables:
+          RESERVATIONS_TABLE: !Ref ReservationsTableName
+          SPOTS_TABLE: !Ref SpotsTableName
+          EVENT_BUS_NAME: !Ref EventBusName
+          EXPIRE_FUNCTION_ARN: !Ref ExpireReservationFunctionArn
+          SCHEDULER_ROLE_ARN: !Ref SchedulerExecutionRoleArn
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:PutItem
+              Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationsTableName}
+            - Effect: Allow
+              Action:
+                - dynamodb:UpdateItem
+              Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SpotsTableName}
+            - Effect: Allow
+              Action:
+                - events:PutEvents
+              Resource: !Sub arn:aws:events:${AWS::Region}:${AWS::AccountId}:event-bus/${EventBusName}
+            - Effect: Allow
+              Action:
+                - scheduler:CreateSchedule
+              Resource: !Sub arn:aws:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/*
+            - Effect: Allow
+              Action:
+                - iam:PassRole
+              Resource: !Ref SchedulerExecutionRoleArn
+
+  GetReservationsFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../../functions/getReservations/
+      Handler: index.handler
+      Environment:
+        Variables:
+          TABLE_NAME: !Ref ReservationsTableName
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:Scan
+              Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationsTableName}
+
+Outputs:
+  ApiEndpoint:
+    Description: Reservations API endpoint
+    Value: "Configured via Lambda Proxy Integration"
+
+  CreateReservationFunctionArn:
+    Value: !GetAtt CreateReservationFunction.Arn
+
+  GetReservationsFunctionArn:
+    Value: !GetAtt GetReservationsFunction.Arn

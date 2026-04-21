@@ -1,0 +1,15 @@
+{
+  "name": "post-confirmation",
+  "version": "1.0.0",
+  "description": "Cognito Post-Confirmation trigger — creates a Driver record in DynamoDB",
+  "main": "index.mjs",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "license": "ISC",
+  "dependencies": {
+    "@aws-lambda-powertools/logger": "^2.31.0",
+    "@aws-sdk/client-dynamodb": "^3.993.0"
+  }
+}

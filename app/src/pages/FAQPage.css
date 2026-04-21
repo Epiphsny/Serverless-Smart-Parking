@@ -1,0 +1,100 @@
+.faqPage {
+  min-height: 100vh;
+  background: #f5f7fb;
+  padding: 24px;
+  display: flex;
+  justify-content: center;
+}
+
+.faqCard {
+  width: 100%;
+  max-width: 820px;
+  background: #ffffff;
+  border: 1px solid #e6e9f2;
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.faqHeader {
+  padding: 20px 22px;
+  border-bottom: 1px solid #eef0f6;
+}
+
+.faqHeader h1 {
+  margin: 0 0 8px;
+}
+
+.muted {
+  margin: 0;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.faqList {
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.faqItem {
+  width: 100%;
+  text-align: left;
+  background: #f9fafb;
+  border: 1px solid #e6e9f2;
+  border-radius: 12px;
+  padding: 14px 14px;
+  cursor: pointer;
+}
+
+.faqItem:hover {
+  background: #f3f4f6;
+}
+
+.faqItem__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.faqItem__q {
+  font-weight: 600;
+  color: #111827;
+}
+
+.faqItem__chev {
+  transition: transform 0.15s ease;
+  color: #6b7280;
+  font-size: 16px;
+}
+
+.faqItem__chev.open {
+  transform: rotate(180deg);
+}
+
+.faqItem__a {
+  margin-top: 10px;
+  color: #374151;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.faqActions {
+  padding: 0 10px 12px;
+}
+
+.faqBack {
+  display: inline-block;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #d7dceb;
+  background: #f9fafb;
+  color: #111827;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.faqBack:hover {
+  background: #f3f4f6;
+}

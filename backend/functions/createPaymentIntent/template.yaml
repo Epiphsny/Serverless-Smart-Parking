@@ -1,0 +1,42 @@
+# This AWS SAM template has been modified from another one as a template, 
+# because that's apparently what you do with SAM / CF / IaC??
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: Park Pro Strip payment intent handler.
+Parameters:
+  StripeSecretKey:
+    Type: String
+    NoEcho: true
+    Description: Stripe test secret key (sk_test_...)
+Resources:
+  CreatePaymentIntent:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: createPaymentIntent
+      CodeUri: .
+      Description: Handles Stripe payment intents for payment processing parking reservations
+      MemorySize: 128
+      Timeout: 10
+      Handler: index.handler
+      Runtime: nodejs24.x
+      Architectures:
+        - x86_64
+      EphemeralStorage:
+        Size: 512
+      Environment:
+        Variables: 
+          STRIPE_SECRET_KEY: !Ref StripeSecretKey 
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto

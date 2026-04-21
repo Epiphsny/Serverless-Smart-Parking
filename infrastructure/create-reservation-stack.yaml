@@ -1,0 +1,162 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  createReservation Lambda + HTTP API Gateway.
+  Claims a parking spot (conditional update) and writes a Reservations record.
+
+Parameters:
+  ReservationsTableName:
+    Type: String
+    Default: Reservations
+
+  SpotsTableName:
+    Type: String
+    Default: ParkingSpots
+
+Resources:
+
+  # --- IAM Role -------------------------------------------------------------
+  CreateReservationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: CreateReservationLambdaRole
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: ReservationDynamoDBAccess
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:PutItem
+                Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationsTableName}
+              - Effect: Allow
+                Action: dynamodb:UpdateItem
+                Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SpotsTableName}
+
+  # --- Lambda ---------------------------------------------------------------
+  CreateReservationFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: createReservation
+      Description: Claims a parking spot and creates a Reservation record
+      Runtime: nodejs18.x
+      Handler: index.handler
+      Role: !GetAtt CreateReservationRole.Arn
+      Timeout: 10
+      MemorySize: 128
+      Environment:
+        Variables:
+          RESERVATIONS_TABLE: !Ref ReservationsTableName
+          SPOTS_TABLE: !Ref SpotsTableName
+      Code:
+        ZipFile: |
+          const { DynamoDBClient } = require('@aws-sdk/client-dynamodb');
+          const { DynamoDBDocumentClient, PutCommand, UpdateCommand } = require('@aws-sdk/lib-dynamodb');
+
+          const client = new DynamoDBClient({});
+          const docClient = DynamoDBDocumentClient.from(client);
+          const RESERVATIONS_TABLE = process.env.RESERVATIONS_TABLE || 'Reservations';
+          const SPOTS_TABLE = process.env.SPOTS_TABLE || 'ParkingSpots';
+          const CORS = { 'Content-Type': 'application/json', 'Access-Control-Allow-Origin': '*' };
+
+          exports.handler = async (event) => {
+            if (event.requestContext && event.requestContext.http && event.requestContext.http.method === 'OPTIONS') {
+              return { statusCode: 200, headers: CORS, body: '' };
+            }
+
+            let body;
+            try { body = JSON.parse(event.body || '{}'); }
+            catch { return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'Invalid JSON' }) }; }
+
+            const { driverId, lotId, spotId } = body;
+            if (!driverId || !lotId || !spotId) {
+              return { statusCode: 400, headers: CORS, body: JSON.stringify({ error: 'Missing required fields: driverId, lotId, spotId' }) };
+            }
+
+            try {
+              await docClient.send(new UpdateCommand({
+                TableName: SPOTS_TABLE,
+                Key: { spotId },
+                UpdateExpression: 'SET #s = :reserved, lastUpdated = :ts',
+                ConditionExpression: '#s = :available',
+                ExpressionAttributeNames: { '#s': 'status' },
+                ExpressionAttributeValues: { ':reserved': 'reserved', ':available': 'available', ':ts': Date.now() },
+              }));
+            } catch (err) {
+              if (err.name === 'ConditionalCheckFailedException') {
+                return { statusCode: 409, headers: CORS, body: JSON.stringify({ error: 'Spot is no longer available' }) };
+              }
+              throw err;
+            }
+
+            const reservationId = require('crypto').randomUUID();
+            const createdAt = new Date().toISOString();
+
+            await docClient.send(new PutCommand({
+              TableName: RESERVATIONS_TABLE,
+              Item: { reservationId, driverId, lotId, spotId, status: 'active', createdAt },
+            }));
+
+            console.log('Reservation created', reservationId);
+            return { statusCode: 201, headers: CORS, body: JSON.stringify({ reservationId, driverId, lotId, spotId, status: 'active', createdAt }) };
+          };
+
+  # --- HTTP API (v2 — simpler CORS + CloudFormation support) ----------------
+  CreateReservationApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: createReservation-API
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowOrigins:
+          - '*'
+        AllowMethods:
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+
+  CreateReservationIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref CreateReservationApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt CreateReservationFunction.Arn
+      PayloadFormatVersion: '2.0'
+
+  CreateReservationRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref CreateReservationApi
+      RouteKey: POST /reservations
+      Target: !Sub integrations/${CreateReservationIntegration}
+
+  CreateReservationStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref CreateReservationApi
+      StageName: $default
+      AutoDeploy: true
+
+  LambdaInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt CreateReservationFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub arn:aws:execute-api:${AWS::Region}:${AWS::AccountId}:${CreateReservationApi}/*/*
+
+# ---------------------------------------------------------------------------
+Outputs:
+  ApiEndpoint:
+    Description: POST to this URL to create a reservation
+    Value: !Sub https://${CreateReservationApi}.execute-api.${AWS::Region}.amazonaws.com/reservations
+    Export:
+      Name: CreateReservationApiEndpoint

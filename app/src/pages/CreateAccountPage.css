@@ -1,0 +1,123 @@
+/* Page background */
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background:
+    radial-gradient(circle at top left, rgba(30, 58, 138, 0.22), transparent 32%),
+    radial-gradient(circle at bottom right, rgba(59, 130, 246, 0.18), transparent 28%),
+    linear-gradient(145deg, #eaf1ff 0%, #f4f7ff 45%, #ffffff 100%);
+}
+
+/* Center container */
+.create-account-container {
+  max-width: 420px;
+  margin: 80px auto;
+  padding: 40px;
+  background-color: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+  text-align: center;
+}
+
+/* Title */
+.create-account-container h1 {
+  margin-bottom: 25px;
+  font-weight: 600;
+  color: #1f2933;
+}
+
+/* Form layout */
+.create-account-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Inputs */
+.create-account-form input {
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid #d2d6dc;
+  font-size: 14px;
+  transition: all 0.2s ease;
+}
+
+/* Input focus effect */
+.create-account-form input:focus {
+  outline: none;
+  border-color: #1e3a8a;
+  box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.15);
+}
+
+.passwordGuidance {
+  margin-top: -6px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #dbe3ec;
+  text-align: left;
+}
+
+.passwordGuidance__title {
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #1f2933;
+}
+
+.passwordGuidance__list {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.passwordGuidance__item {
+  color: #52606d;
+  font-size: 13px;
+}
+
+.passwordGuidance__item--met {
+  color: #15803d;
+}
+
+.passwordGuidance__item--unmet {
+  color: #b42318;
+}
+
+.create-account-error {
+  margin: -4px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  color: #b42318;
+  font-size: 13px;
+  text-align: left;
+}
+
+/* Button */
+.create-account-form button {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 8px;
+  border: none;
+  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  color: white;
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+/* Button hover */
+.create-account-form button:hover {
+  box-shadow: 0 14px 30px rgba(30, 58, 138, 0.24);
+  filter: saturate(1.05);
+  transform: translateY(-1px);
+}
+
+/* Button click */
+.create-account-form button:active {
+  transform: translateY(0);
+}

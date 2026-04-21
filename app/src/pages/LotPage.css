@@ -1,0 +1,56 @@
+.lotPage {
+  padding: 30px;
+}
+
+.lotHeader {
+  display: flex;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.backButton {
+  margin-right: 20px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.lotTitle {
+  font-size: 26px;
+}
+
+.spotTableWrapper {
+  background: white;
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.spotTable {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.spotTable th {
+  text-align: left;
+  border-bottom: 2px solid #ddd;
+  padding: 10px;
+}
+
+.spotTable td {
+  padding: 10px;
+  border-bottom: 1px solid #eee;
+}
+
+.statusAvailable {
+  color: green;
+  font-weight: bold;
+}
+
+.statusTaken {
+  color: red;
+  font-weight: bold;
+}
+
+.reserveButton {
+  padding: 6px 12px;
+  cursor: pointer;
+}

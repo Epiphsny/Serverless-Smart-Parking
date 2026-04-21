@@ -1,0 +1,110 @@
+.profilePage {
+  min-height: 100vh;
+  background: #f5f7fb;
+  padding: 24px;
+  display: flex;
+  justify-content: center;
+}
+
+.profileCard {
+  width: 100%;
+  max-width: 720px;
+  background: #ffffff;
+  border: 1px solid #e6e9f2;
+  border-radius: 14px;
+  padding: 20px 22px;
+}
+
+.profileCard h1 {
+  margin: 0 0 8px;
+}
+
+.profileMuted {
+  margin: 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.profileForm {
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.profileForm label {
+  font-size: 13px;
+  color: #374151;
+  font-weight: 600;
+}
+
+.profileForm input {
+  border: 1px solid #d7dceb;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.profileForm input:disabled {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+.profileForm input:focus {
+  outline: 2px solid #bfdbfe;
+  border-color: #93c5fd;
+}
+
+.profileError {
+  margin: 4px 0 0;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.profileSuccess {
+  margin: 4px 0 0;
+  color: #166534;
+  font-size: 13px;
+}
+
+.profileSubmit {
+  margin-top: 8px;
+  border: 1px solid #d1d5db;
+  background: #e5e7eb;
+  color: #111827;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.profileSubmit:hover {
+  background: #d1d5db;
+}
+
+.profileSubmit:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.profileActions {
+  margin-top: 20px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.profileBack {
+  display: inline-block;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #d7dceb;
+  background: #f9fafb;
+  color: #111827;
+  text-decoration: none;
+}
+
+.profileBack:hover {
+  background: #f3f4f6;
+}

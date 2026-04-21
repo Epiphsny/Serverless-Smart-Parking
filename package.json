@@ -1,0 +1,48 @@
+{
+  "name": "wi26-prj08-cp-08-team2",
+  "version": "1.0.0",
+  "description": "> **Course:** SWE4403/CS4015 — Software Architecture & Design Patterns  \r > **Term:** Winter 2026  \r > **Architectural Pattern:** Serverless Architecture",
+  "homepage": "https://github.com/UNB-SWE4403/wi26-prj08-cp-08-team2#readme",
+  "bugs": {
+    "url": "https://github.com/UNB-SWE4403/wi26-prj08-cp-08-team2/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/UNB-SWE4403/wi26-prj08-cp-08-team2.git"
+  },
+  "license": "ISC",
+  "author": "Team 10",
+  "type": "commonjs",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "start": "cd app && npm start",
+    "test": "npm run test:frontend && npm run test:backend",
+    "test:frontend": "cd app && npm test",
+    "test:backend": "cross-env POWERTOOLS_DEV=true node --experimental-vm-modules ./node_modules/jest/bin/jest.js --config=jest.backend.config.js --silent",
+    "build": "cd app && npm run build"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^13.4.0",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/jest": "^30.0.0",
+    "aws-sdk-client-mock": "^4.1.0",
+    "cross-env": "^10.1.0",
+    "jest": "^30.3.0",
+    "jest-environment-node": "^30.3.0",
+    "stripe": "^22.0.0",
+    "util": "^0.12.5"
+  },
+  "dependencies": {
+    "@aws-lambda-powertools/logger": "^2.32.0",
+    "@aws-sdk/client-dynamodb": "^3.1022.0",
+    "@aws-sdk/client-eventbridge": "^3.1022.0",
+    "@aws-sdk/client-scheduler": "^3.1025.0",
+    "@aws-sdk/client-sesv2": "^3.1022.0",
+    "@aws-sdk/lib-dynamodb": "^3.1022.0",
+    "aws-sdk": "^2.1693.0"
+  }
+}

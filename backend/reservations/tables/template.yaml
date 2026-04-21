@@ -1,0 +1,89 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Description: DynamoDB tables for reservations system with TTL
+
+Parameters:
+  ReservationsTableName:
+    Type: String
+    Default: Reservations
+  SpotsTableName:
+    Type: String
+    Default: ParkingSpots
+
+Resources:
+  ReservationsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref ReservationsTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: reservationId
+          AttributeType: S
+        - AttributeName: driverId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: reservationId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: driverIdIndex
+          KeySchema:
+            - AttributeName: driverId
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+      TimeToLiveSpecification:
+        AttributeName: endsAt
+        Enabled: true
+      Tags:
+        - Key: Component
+          Value: Reservations
+
+  ParkingSpotsTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref SpotsTableName
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - AttributeName: spotId
+          AttributeType: S
+        - AttributeName: lotId
+          AttributeType: S
+      KeySchema:
+        - AttributeName: spotId
+          KeyType: HASH
+      GlobalSecondaryIndexes:
+        - IndexName: lotIdIndex
+          KeySchema:
+            - AttributeName: lotId
+              KeyType: HASH
+          Projection:
+            ProjectionType: ALL
+      Tags:
+        - Key: Component
+          Value: ParkingSpots
+
+Outputs:
+  ReservationsTableName:
+    Description: Name of the Reservations table
+    Value: !Ref ReservationsTable
+    Export:
+      Name: ReservationsTableName
+
+  ReservationsTableArn:
+    Description: ARN of the Reservations table
+    Value: !GetAtt ReservationsTable.Arn
+    Export:
+      Name: ReservationsTableArn
+
+  ParkingSpotsTableName:
+    Description: Name of the ParkingSpots table
+    Value: !Ref ParkingSpotsTable
+    Export:
+      Name: ParkingSpotsTableName
+
+  ParkingSpotsTableArn:
+    Description: ARN of the ParkingSpots table
+    Value: !GetAtt ParkingSpotsTable.Arn
+    Export:
+      Name: ParkingSpotsTableArn

@@ -1,0 +1,52 @@
+# This AWS SAM template has been generated from your function's configuration. If
+# your function has one or more triggers, note that the AWS resources associated
+# with these triggers aren't fully specified in this template and include
+# placeholder values. Open this template in AWS Infrastructure Composer or your
+# favorite IDE and modify it to specify a serverless application with other AWS
+# resources.
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: ParkPro SensorEventHandler lambda function.
+Resources:
+  SensorEventHandler:
+    Type: AWS::Serverless::Function
+    Properties:
+      FunctionName: sensorEventHandler
+      CodeUri: .
+      Description: Handles parking sensor events from ParkMonkey
+      MemorySize: 128
+      Timeout: 10
+      Handler: index.handler
+      Runtime: nodejs24.x
+      Architectures:
+        - x86_64
+      EphemeralStorage:
+        Size: 512
+      Environment:
+        Variables:
+          SPOTS_TABLE: ParkingSpots
+      EventInvokeConfig:
+        MaximumEventAgeInSeconds: 21600
+        MaximumRetryAttempts: 2
+      PackageType: Zip
+      Policies:
+        - Statement:
+            - Effect: Allow
+              Action:
+                - dynamodb:UpdateItem
+              Resource: arn:aws:dynamodb:ca-central-1:998506036664:table/ParkingSpots
+            - Effect: Allow
+              Action:
+                - events:PutEvents
+              Resource: >-
+                arn:aws:events:ca-central-1:998506036664:event-bus/ParkProEventBus
+            - Effect: Allow
+              Action:
+                - logs:CreateLogGroup
+                - logs:CreateLogStream
+                - logs:PutLogEvents
+              Resource: '*'
+      SnapStart:
+        ApplyOn: None
+      RuntimeManagementConfig:
+        UpdateRuntimeOn: Auto

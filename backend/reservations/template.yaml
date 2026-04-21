@@ -1,0 +1,65 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Description: Parent stack for reservations domain
+
+Parameters:
+  ReservationsTableName:
+    Type: String
+    Default: Reservations
+  SpotsTableName:
+    Type: String
+    Default: ParkingSpots
+  EventBusName:
+    Type: String
+    Default: ParkProEventBus
+  UserPoolId:
+    Type: String
+    Description: Cognito User Pool ID
+  UserPoolClientId:
+    Type: String
+    Description: Cognito User Pool Client ID
+  DriversTableName:
+    Type: String
+    Default: Drivers
+  SesFromAddress:
+    Type: String
+    Default: noreply@parkpro.local
+Resources:
+  ReservationsNotifications:
+    Type: AWS::Serverless::Application
+    Properties:
+      Location: notifications/template.yaml
+      Parameters:
+        EventBusName: !Ref EventBusName
+        DriversTable: !Ref DriversTableName
+        ReservationsTable: !Ref ReservationsTableName
+        SpotsTableName: !Ref SpotsTableName
+        SesFromAddress: !Ref SesFromAddress
+
+  ReservationsCore:
+    Type: AWS::Serverless::Application
+    DependsOn: ReservationsNotifications
+    Properties:
+      Location: core/template.yaml
+      Parameters:
+        ReservationsTableName: !Ref ReservationsTableName
+        SpotsTableName: !Ref SpotsTableName
+        EventBusName: !Ref EventBusName
+        UserPoolId: !Ref UserPoolId
+        UserPoolClientId: !Ref UserPoolClientId
+        ExpireReservationFunctionArn: !GetAtt ReservationsNotifications.Outputs.ExpireReservationFunctionArn
+        SchedulerExecutionRoleArn: !GetAtt ReservationsNotifications.Outputs.SchedulerExecutionRoleArn
+
+Outputs:
+  ApiEndpoint:
+    Description: Reservations API endpoint
+    Value: !GetAtt ReservationsCore.Outputs.ApiEndpoint
+
+  EventBusArn:
+    Description: EventBridge bus ARN used for reservation events
+    Value: !Sub arn:aws:events:${AWS::Region}:${AWS::AccountId}:event-bus/${EventBusName}
+
+  NotificationsTopicArn:
+    Description: SNS topic for reservation notifications
+    Value: !GetAtt ReservationsNotifications.Outputs.NotificationsTopicArn

@@ -1,0 +1,118 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Post-Confirmation Cognito trigger — Lambda that writes a new Driver record to
+  DynamoDB whenever a user confirms their ParkPro account.
+
+Parameters:
+  UserPoolId:
+    Type: String
+    Default: ca-central-1_sqt34a9Ai
+    Description: Cognito User Pool ID
+
+  DriversTableName:
+    Type: String
+    Default: Drivers
+    Description: DynamoDB table that stores driver profiles
+
+# ---------------------------------------------------------------------------
+Resources:
+
+  # --- IAM execution role ---------------------------------------------------
+  PostConfirmationRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: PostConfirmationLambdaRole
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        # Grants CloudWatch Logs write access (standard Lambda baseline)
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: DynamoDBWriteDrivers
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: dynamodb:PutItem
+                Resource: !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${DriversTableName}
+
+  # --- Lambda function (inline code — no bundling required) -----------------
+  # Uses the AWS SDK v3 that ships with the Node.js 18.x managed runtime.
+  PostConfirmationFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: postConfirmationCreateDriver
+      Description: Creates a DynamoDB Driver record after Cognito account confirmation
+      Runtime: nodejs18.x
+      Handler: index.handler
+      Role: !GetAtt PostConfirmationRole.Arn
+      Timeout: 10
+      MemorySize: 128
+      Environment:
+        Variables:
+          DRIVERS_TABLE: !Ref DriversTableName
+      Code:
+        # Inline code uses CommonJS (ZipFile always produces index.js).
+        # AWS SDK v3 is available in the Node.js 18.x managed runtime.
+        ZipFile: |
+          const { DynamoDBClient, PutItemCommand } = require('@aws-sdk/client-dynamodb');
+          const client = new DynamoDBClient({});
+          const TABLE = process.env.DRIVERS_TABLE || 'Drivers';
+
+          exports.handler = async (event) => {
+            const attrs = (event.request && event.request.userAttributes) || {};
+            const driverId = attrs.sub;
+
+            if (!driverId) {
+              console.error('PostConfirmation: no sub attribute, skipping');
+              return event;
+            }
+
+            const item = {
+              driverId:  { S: driverId },
+              email:     { S: attrs.email       || '' },
+              firstName: { S: attrs.given_name   || '' },
+              lastName:  { S: attrs.family_name  || '' },
+              createdAt: { S: new Date().toISOString() },
+            };
+
+            try {
+              await client.send(new PutItemCommand({
+                TableName: TABLE,
+                ConditionExpression: 'attribute_not_exists(driverId)',
+                Item: item,
+              }));
+              console.log('PostConfirmation: created driver record for', driverId);
+            } catch (err) {
+              if (err.name === 'ConditionalCheckFailedException') {
+                console.log('PostConfirmation: record already exists for', driverId);
+              } else {
+                console.error('PostConfirmation: DynamoDB error', err);
+                throw err;
+              }
+            }
+
+            return event;
+          };
+
+  # --- Allow Cognito to invoke this Lambda ----------------------------------
+  CognitoInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt PostConfirmationFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: cognito-idp.amazonaws.com
+      SourceArn: !Sub arn:aws:cognito-idp:${AWS::Region}:${AWS::AccountId}:userpool/${UserPoolId}
+
+# ---------------------------------------------------------------------------
+Outputs:
+  LambdaArn:
+    Description: ARN of the PostConfirmation Lambda (needed to wire the Cognito trigger)
+    Value: !GetAtt PostConfirmationFunction.Arn
+    Export:
+      Name: PostConfirmationLambdaArn

@@ -1,0 +1,4 @@
+# Style Selection
+Chosen Architectural Style: **Serverless**
+
+We chose a serverless architecture because our Smart Parking Management System is event-driven and needs to scale based on real usage without the overhead of managing servers. Serverless lets us build the system as small functions that run only when triggered. For example, when a reservation is created or a spot status changes, which fits our workflow and keeps the design modular. It also supports quick development and iteration, since each feature can be implemented as its own function and updated independently. From a cost perspective, serverless is a good fit because we only pay for what runs, rather than keeping servers running all the time. Overall, serverless helps us meet our goals of scalability, maintainability, and fast delivery while keeping infrastructure simple.

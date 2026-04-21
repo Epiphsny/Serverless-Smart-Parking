@@ -1,0 +1,131 @@
+.settingsPage {
+  min-height: 100vh;
+  background: #f5f7fb;
+  padding: 24px;
+  display: flex;
+  justify-content: center;
+}
+
+.settingsCard {
+  width: 100%;
+  max-width: 720px;
+  background: #ffffff;
+  border: 1px solid #e6e9f2;
+  border-radius: 14px;
+  padding: 20px 22px;
+}
+
+.settingsCard h1 {
+  margin: 0 0 8px;
+}
+
+.settingsMuted {
+  margin: 0;
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.settingsSection {
+  margin-top: 18px;
+  padding: 14px;
+  border: 1px solid #e6e9f2;
+  border-radius: 12px;
+  background: #fcfdff;
+}
+
+.settingsSection h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.settingsLink {
+  display: inline-block;
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #d7dceb;
+  background: #f9fafb;
+  color: #111827;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.settingsLink:hover {
+  background: #f3f4f6;
+}
+
+.settingsForm {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.settingsForm label {
+  font-size: 13px;
+  color: #374151;
+  font-weight: 600;
+}
+
+.settingsForm input {
+  border: 1px solid #d7dceb;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+}
+
+.settingsForm input:focus {
+  outline: 2px solid #bfdbfe;
+  border-color: #93c5fd;
+}
+
+.settingsError {
+  margin: 4px 0 0;
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.settingsSuccess {
+  margin: 4px 0 0;
+  color: #166534;
+  font-size: 13px;
+}
+
+.settingsSubmit {
+  margin-top: 8px;
+  border: 1px solid #d1d5db;
+  background: #e5e7eb;
+  color: #111827;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settingsSubmit:hover {
+  background: #d1d5db;
+}
+
+.settingsSubmit:disabled {
+  opacity: 0.7;
+  cursor: default;
+}
+
+.settingsActions {
+  margin-top: 20px;
+}
+
+.settingsBack {
+  display: inline-block;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #d7dceb;
+  background: #f9fafb;
+  color: #111827;
+  text-decoration: none;
+}
+
+.settingsBack:hover {
+  background: #f3f4f6;
+}

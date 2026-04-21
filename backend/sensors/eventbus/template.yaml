@@ -1,0 +1,30 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: CloudFormation template for EventBridge Event bus
+Resources:
+  Ruleeadf59bd:
+    Type: AWS::Events::Rule
+    DependsOn:
+      - EventBusf9f2902e
+    Properties:
+      Name: CaptureAllParkProEvents
+      EventPattern: '{"id":[{"exists":true}]}'
+      State: ENABLED
+      Description: Big catch all for now.  For testing.
+      EventBusName: ParkProEventBus
+      Targets:
+        - Id: Id79c6016a-17aa-4263-b10d-b3e134c668d6
+          Arn:
+            Fn::Sub: >-
+              arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/events/ParkProEventBus
+  EventBusf9f2902e:
+    Type: AWS::Events::EventBus
+    Properties:
+      Name: ParkProEventBus
+      Description: Event bus for all interprocess traffic related to the Park Pro system
+      LogConfig:
+        IncludeDetail: NONE
+        Level: ERROR
+      Tags:
+        - Key: '4403'
+          Value: '1'
+Parameters: {}

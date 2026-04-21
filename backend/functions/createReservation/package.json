@@ -1,0 +1,14 @@
+{
+  "name": "create-reservation",
+  "version": "1.0.0",
+  "description": "Lambda that creates a parking reservation and marks the spot as reserved",
+  "main": "index.mjs",
+  "type": "module",
+  "license": "ISC",
+  "dependencies": {
+    "@aws-lambda-powertools/logger": "^2.31.0",
+    "@aws-sdk/client-dynamodb": "^3.993.0",
+    "@aws-sdk/client-scheduler": "^3.993.0",
+    "@aws-sdk/lib-dynamodb": "^3.993.0"
+  }
+}

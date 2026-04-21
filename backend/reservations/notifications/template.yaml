@@ -1,0 +1,159 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+
+Description: Notification plumbing for reservation events
+
+Parameters:
+  EventBusName:
+    Type: String
+    Default: ParkProEventBus
+  DriversTable:
+    Type: String
+    Default: Drivers
+  ReservationsTable:
+    Type: String
+    Default: Reservations
+  SpotsTableName:
+    Type: String
+    Default: ParkingSpots
+  SesFromAddress:
+    Type: String
+    Default: noreply@parkpro.local
+
+Resources:
+  ReservationNotificationsTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: reservation-notifications
+
+  ReservationCreatedRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: reservation-created-to-sns
+      EventBusName: !Ref EventBusName
+      EventPattern:
+        source:
+          - parkpro.reservations
+        detail-type:
+          - ReservationCreated
+          - ReservationUpdated
+          - ReservationDeleted
+          - ReservationExpired
+      Targets:
+        - Arn: !Ref ReservationNotificationsTopic
+          Id: ReservationNotificationsTopicTarget
+
+  ReservationNotificationsTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics:
+        - !Ref ReservationNotificationsTopic
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: events.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref ReservationNotificationsTopic
+
+  SendReservationEmailFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../functions/sendReservationEmail/
+      Handler: index.handler
+      Runtime: nodejs24.x
+      Environment:
+        Variables:
+          DRIVERS_TABLE: !Ref DriversTable
+          SES_FROM_ADDRESS: !Ref SesFromAddress
+      Events:
+        ReservationNotificationsSNS:
+          Type: SNS
+          Properties:
+            Topic: !Ref ReservationNotificationsTopic
+      Policies:
+        - DynamoDBReadPolicy:
+            TableName: !Ref DriversTable
+        - Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Action:
+                - ses:SendEmail
+                - ses:SendRawEmail
+              Resource: '*'
+
+  ExpireReservationFunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole
+      Policies:
+        - PolicyName: ExpireReservationPolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - dynamodb:DeleteItem
+                  - dynamodb:UpdateItem
+                Resource:
+                  - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${ReservationsTable}
+                  - !Sub arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/${SpotsTableName}
+              - Effect: Allow
+                Action:
+                  - events:PutEvents
+                Resource: !Sub arn:aws:events:${AWS::Region}:${AWS::AccountId}:event-bus/${EventBusName}
+              - Effect: Allow
+                Action:
+                  - scheduler:DeleteSchedule
+                Resource: !Sub arn:aws:scheduler:${AWS::Region}:${AWS::AccountId}:schedule/default/*
+
+  ExpireReservationFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../functions/expireReservation/
+      Handler: index.handler
+      Runtime: nodejs24.x
+      Timeout: 30
+      Role: !GetAtt ExpireReservationFunctionRole.Arn
+      Environment:
+        Variables:
+          RESERVATIONS_TABLE: !Ref ReservationsTable
+          PARKING_SPOTS_TABLE: !Ref SpotsTableName
+          EVENT_BUS_NAME: !Ref EventBusName
+
+  SchedulerExecutionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: scheduler.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: InvokeExpireLambda
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !GetAtt ExpireReservationFunction.Arn
+
+
+Outputs:
+  NotificationsTopicArn:
+    Value: !Ref ReservationNotificationsTopic
+  ExpireReservationFunctionArn:
+    Value: !GetAtt ExpireReservationFunction.Arn
+  SchedulerExecutionRoleArn:
+    Value: !GetAtt SchedulerExecutionRole.Arn
